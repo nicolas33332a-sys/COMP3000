@@ -4,7 +4,7 @@ A full-stack platform for configuring simulated marine surveys, reconstructing s
 surface temperature (SST) from sparse readings, and comparing saved results.
 COMP3000 final-year project, BSc Computer Science (Artificial Intelligence).
 
-**Status (14 November 2026): Sprint 1, backlog items MS-02 to MS-06.** What exists and has been run:
+**Status (19 December 2026): Sprint 1 backlog items MS-02 to MS-08.** What exists and has been run:
 
 - the agreed scenario contract with validation and tests;
 - a FastAPI backend that creates, lists and reads scenarios in PostgreSQL/PostGIS and
@@ -14,8 +14,12 @@ COMP3000 final-year project, BSc Computer Science (Artificial Intelligence).
   scenarios, and a map showing the route over the NOAA reference temperature layer
   with its date, units, source and colour scale.
 
-Not built yet: simulation of vessel readings, reconstruction (IDW or SHRED), accounts,
-editing or deleting scenarios.
+- library code that simulates a vessel's readings along a saved route and reconstructs
+  the field with inverse distance weighting (IDW), run so far only as a command-line
+  feasibility probe.
+
+Not built yet: running a simulation or reconstruction from the browser, a trained
+SHRED model, accounts, editing or deleting scenarios.
 
 ## Layout
 
@@ -25,7 +29,7 @@ backend/     Python package `marinescope`: API, scenario contract, storage, data
 frontend/    React + TypeScript (Vite) browser app
 contracts/   scenario JSON Schema (generated) and the shared example scenario
 manifests/   provenance manifest for the downloaded NOAA subset
-scripts/     check.ps1 runs every automated check
+scripts/     check.ps1 runs every automated check; start-database.ps1 starts Docker and the database
 data/        downloaded NOAA files and subsets (created on demand, ignored by Git)
 docker-compose.yml   local PostgreSQL/PostGIS database
 ```
@@ -48,7 +52,7 @@ py -3.12 -m venv .venv
 cd ..\frontend
 npm install
 cd ..
-docker compose up -d --wait
+powershell -ExecutionPolicy Bypass -File scripts/start-database.ps1
 cd backend
 .venv\Scripts\python -m alembic upgrade head
 cd ..
@@ -62,11 +66,16 @@ installed and tested. `frontend/package-lock.json` does the same for npm.
 
 ## Start
 
-Start the database if it is not already running (Docker Desktop must be open):
+Start the database if it is not already running:
 
 ```powershell
-docker compose up -d --wait
+powershell -ExecutionPolicy Bypass -File scripts/start-database.ps1
 ```
+
+This starts Docker Desktop if needed and then the database container. It also works
+around a fault seen on the development machine where Docker refuses to start because
+of leftover socket files. If Docker is already running, `docker compose up -d --wait`
+does the same job.
 
 Then two terminals:
 
@@ -114,6 +123,28 @@ NCEI into `data/raw/`, writes a 48 kB regional subset to `data/processed/` and
 updates `manifests/oisst-pilot-manifest.json`. The second verifies the subset and
 writes an inspection report and reference plot to a local `docs/` folder, which is
 not kept in Git.
+
+## Feasibility probes
+
+```powershell
+cd backend
+.venv\Scripts\python -m marinescope.probe_baseline
+```
+
+Simulates the example scenario's mission on the downloaded NOAA subset, reconstructs
+the field with IDW, compares it with the reference and times it. Needs the NOAA pilot
+data. Results go to a local `docs/` folder that is not kept in Git.
+
+```powershell
+.venv\Scripts\python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+.venv\Scripts\python -m marinescope.probe_shred_input
+```
+
+Checks that a tiny SHRED-style network accepts windows of the simulated readings and
+returns a field of the right shape. It trains nothing. PyTorch is only needed for this
+probe; the application and its tests do not use it.
+
+Both are single-mission checks that the pipeline works. Neither is evidence of accuracy.
 
 ## AI assistance
 

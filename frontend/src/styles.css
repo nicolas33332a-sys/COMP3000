@@ -40,11 +40,16 @@ body {
   flex-direction: column;
   min-width: 0;
   position: relative;
+  /* In a short window the map keeps its minimum height and the column scrolls,
+     instead of the map covering the top of the legend. */
+  overflow-y: auto;
 }
 
 .map {
-  flex: 1;
-  min-height: 300px;
+  flex: 1 0 300px;
+  /* The map's own controls and attribution are positioned against this box. */
+  position: relative;
+  overflow: hidden;
 }
 
 .map-picking canvas {
